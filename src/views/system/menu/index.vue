@@ -113,12 +113,13 @@
                         value-key="menuId"
                         placeholder="选择上级菜单"
                         check-strictly
+                        @change="handleParentChange"
                      />
                   </el-form-item>
                </el-col>
                <el-col :span="24">
                   <el-form-item label="菜单类型" prop="menuType">
-                     <el-radio-group v-model="form.menuType">
+                     <el-radio-group v-model="form.menuType" @change="handleMenuTypeChange">
                         <el-radio value="M">目录</el-radio>
                         <el-radio value="C">菜单</el-radio>
                         <el-radio value="F">按钮</el-radio>
@@ -156,7 +157,7 @@
                </el-col>
                <el-col :span="12">
                   <el-form-item label="菜单名称" prop="menuName">
-                     <el-input v-model="form.menuName" placeholder="请输入菜单名称" />
+                     <el-input v-model="form.menuName" placeholder="请输入菜单名称" @blur="handleMenuNameBlur" />
                   </el-form-item>
                </el-col>
                <el-col :span="12" v-if="form.menuType == 'C'">
@@ -352,11 +353,36 @@ function getList() {
 /** 查询菜单下拉树结构 */
 function getTreeselect() {
   menuOptions.value = []
-  listMenu().then(response => {
+  return listMenu().then(response => {
     const menu = { menuId: 0, menuName: "主类目", children: [] }
     menu.children = proxy.handleTree(response.data, "menuId")
     menuOptions.value.push(menu)
   })
+}
+
+/** 根据菜单ID查找菜单信息 */
+function findMenuById(menuId, menuList) {
+  for (const menu of menuList) {
+    if (menu.menuId === menuId) {
+      return menu
+    }
+    if (menu.children && menu.children.length > 0) {
+      const found = findMenuById(menuId, menu.children)
+      if (found) return found
+    }
+  }
+  return null
+}
+
+/** 获取父菜单路径 */
+function getParentPath(parentId) {
+  if (!parentId || parentId === 0) return ''
+  const parentMenu = findMenuById(parentId, menuOptions.value[0]?.children || [])
+  if (parentMenu && parentMenu.path) {
+    // 如果父路径以 / 开头，去掉开头的 /
+    return parentMenu.path.startsWith('/') ? parentMenu.path.substring(1) : parentMenu.path
+  }
+  return ''
 }
 
 /** 取消按钮 */
@@ -379,7 +405,7 @@ function reset() {
     visible: "0",
     status: "0"
   }
-  proxy.resetForm("menuRef")
+  try { proxy.resetForm("menuRef") } catch(e) { /* 表单未渲染时忽略 */ }
 }
 
 /** 展示下拉图标 */
@@ -390,6 +416,145 @@ function showSelectIcon() {
 /** 选择图标 */
 function selected(name) {
   form.value.icon = name
+}
+
+/**
+ * 中文转拼音（首字母小写）
+ */
+function chineseToPinyin(chinese) {
+  // 映射表 - 覆盖投资验证平台相关词汇
+  const pinyinMap = {
+    '投': 'tou', '资': 'zi', '验': 'yan', '证': 'zheng', '平': 'ping', '台': 'tai',
+    '规': 'gui', '划': 'hua', '方': 'fang', '案': 'an', '项': 'xiang', '目': 'mu',
+    '预': 'yu', '算': 'suan', '配': 'pei', '套': 'tao', '执': 'zhi', '行': 'xing',
+    '进': 'jin', '度': 'du', '跟': 'gen', '踪': 'zong', '效': 'xiao', '益': 'yi',
+    '分': 'fen', '析': 'xi', '评': 'ping', '估': 'gu', '报': 'bao', '表': 'biao',
+    '可': 'ke', '视': 'shi', '化': 'hua', '审': 'shen', '批': 'pi', '消': 'xiao',
+    '息': 'xi', '通': 'tong', '知': 'zhi', '系': 'xi', '统': 'tong', '管': 'guan',
+    '理': 'li', '用': 'yong', '户': 'hu', '角': 'jue', '色': 'se', '菜': 'cai',
+    '单': 'dan', '部': 'bu', '门': 'men', '岗': 'gang', '位': 'wei', '字': 'zi',
+    '典': 'dian', '参': 'can', '数': 'shu', '公': 'gong', '告': 'gao', '日': 'ri',
+    '志': 'zhi', '操': 'cao', '作': 'zuo', '登': 'deng', '录': 'lu', '访': 'fang',
+    '问': 'wen', '在': 'zai', '线': 'xian', '工': 'gong', '具': 'ju',
+    '构': 'gou', '建': 'jian', '历': 'li', '史': 'shi', '版': 'ban',
+    '本': 'ben', '标': 'biao', '签': 'qian', '资': 'zi', '金': 'jin',
+    '来': 'lai', '源': 'yuan', '计': 'ji', '校': 'jiao', '汇': 'hui',
+    '总': 'zong', '看': 'kan', '板': 'ban', '综': 'zong', '合': 'he',
+    '我': 'wo', '发': 'fa', '起': 'qi', '已': 'yi', '办': 'ban',
+    '任': 'ren', '务': 'wu', '时': 'shi', '间': 'jian', '线': 'xian'
+  }
+
+  let result = ''
+  for (let char of chinese) {
+    if (pinyinMap[char]) {
+      result += pinyinMap[char]
+    } else if (/[a-zA-Z]/.test(char)) {
+      result += char.toLowerCase()
+    }
+  }
+  return result || 'default'
+}
+
+/**
+ * 上级菜单变化处理
+ */
+function handleParentChange() {
+  // 当上级菜单变化时，如果菜单名称已填写，重新自动生成相关字段
+  if (form.value.menuName && !form.value.menuId) {
+    handleMenuNameBlur()
+  }
+}
+
+/**
+ * 驼峰命名转短横线命名
+ */
+function camelToKebab(str) {
+  return str.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase()
+}
+
+/**
+ * 首字母大写
+ */
+function capitalizeFirstLetter(str) {
+  return str.charAt(0).toUpperCase() + str.slice(1)
+}
+
+/**
+ * 处理菜单名称失焦，自动生成其他字段
+ */
+function handleMenuNameBlur() {
+  if (!form.value.menuName) return
+
+  // 根据菜单名称生成路径名（使用拼音映射）
+  let pathName = chineseToPinyin(form.value.menuName)
+
+  // 如果没有生成有效的拼音，使用默认值
+  if (!pathName) {
+    pathName = 'default'
+  }
+
+  // 获取父菜单路径
+  const parentPath = getParentPath(form.value.parentId)
+
+  // 如果是新增菜单，自动生成相关字段
+  if (!form.value.menuId) {
+    // 生成路由地址（路径格式）
+    if (form.value.menuType === 'M' && !form.value.path) {
+      // 目录类型：一级目录用 /xxx，二级目录用 xxx
+      form.value.path = form.value.parentId === 0 ? '/' + pathName : pathName
+    } else if (form.value.menuType === 'C' && !form.value.path) {
+      // 菜单类型：用路径名
+      form.value.path = pathName
+    }
+
+    // 生成路由名称（首字母大写的驼峰）
+    if (form.value.menuType === 'C' && !form.value.routeName) {
+      const fullPathName = parentPath ? parentPath.replace(/\//g, '') + capitalizeFirstLetter(pathName) : capitalizeFirstLetter(pathName)
+      form.value.routeName = fullPathName
+    }
+
+    // 生成组件路径
+    if (form.value.menuType === 'C' && !form.value.component) {
+      if (parentPath) {
+        form.value.component = parentPath + '/' + pathName + '/index'
+      } else {
+        form.value.component = pathName + '/index'
+      }
+    }
+
+    // 生成权限标识
+    if (form.value.menuType !== 'M' && !form.value.perms) {
+      if (parentPath) {
+        const parentPerm = parentPath.replace(/\//g, ':')
+        form.value.perms = parentPerm + ':' + pathName + ':list'
+      } else {
+        form.value.perms = pathName + ':list'
+      }
+    }
+  }
+}
+
+/**
+ * 监听菜单类型变化
+ */
+function handleMenuTypeChange() {
+  // 当菜单类型改变时，清空一些特定字段
+  if (form.value.menuType === 'M') {
+    form.value.component = undefined
+    form.value.query = undefined
+    form.value.isCache = undefined
+  } else if (form.value.menuType === 'F') {
+    form.value.path = undefined
+    form.value.component = undefined
+    form.value.query = undefined
+    form.value.isCache = undefined
+    form.value.isFrame = undefined
+    form.value.visible = undefined
+  }
+  // 如果菜单名称已填写，重新触发自动生成
+  if (form.value.menuName) {
+    handleMenuNameBlur()
+  }
 }
 
 /** 搜索按钮操作 */
@@ -404,9 +569,9 @@ function resetQuery() {
 }
 
 /** 新增按钮操作 */
-function handleAdd(row) {
+async function handleAdd(row) {
   reset()
-  getTreeselect()
+  await getTreeselect()
   if (row != null && row.menuId) {
     form.value.parentId = row.menuId
   } else {

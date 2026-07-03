@@ -116,7 +116,7 @@ export function filterDynamicRoutes(routes) {
 export const loadView = (view) => {
   let res
   for (const path in modules) {
-    const dir = path.split('views/')[1].split('.vue')[0]
+    const dir = path.split('views/')[1]?.split('.vue')[0]?.replace(/^\//, '') || ''
     if (dir === view) {
       res = () => modules[path]()
     }
