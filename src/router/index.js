@@ -48,11 +48,6 @@ export const constantRoutes = [
     hidden: true
   },
   {
-    path: "/:pathMatch(.*)*",
-    component: () => import('@/views/error/404'),
-    hidden: true
-  },
-  {
     path: '/401',
     component: () => import('@/views/error/401'),
     hidden: true
@@ -89,6 +84,43 @@ export const constantRoutes = [
         meta: { title: '个人中心', icon: 'user' }
       }
     ]
+  },
+  // 业务模块路由 — fund 配套分析子页面（补充动态路由未覆盖的页面）
+  {
+    path: '/plan/fund',
+    component: Layout,
+    hidden: true,
+    children: [
+      {
+        path: '',
+        component: () => import('@/views/plan/fund/index.vue'),
+        name: 'InvestFund',
+        meta: { title: '资金配套' }
+      },
+      {
+        path: 'matching',
+        component: () => import('@/views/plan/fund/matching.vue'),
+        name: 'FundMatching',
+        meta: { title: '资金配套率分析', icon: 'chart' }
+      },
+      {
+        path: 'tracking',
+        component: () => import('@/views/plan/fund/tracking.vue'),
+        name: 'FundTracking',
+        meta: { title: '资金去向跟踪', icon: 'list' }
+      },
+      {
+        path: 'roi',
+        component: () => import('@/views/plan/fund/roi.vue'),
+        name: 'FundRoi',
+        meta: { title: '资金ROI分析', icon: 'trend' }
+      }
+    ]
+  },
+  {
+    path: "/:pathMatch(.*)*",
+    component: () => import('@/views/error/404'),
+    hidden: true
   }
 ]
 
