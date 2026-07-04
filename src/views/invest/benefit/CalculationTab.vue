@@ -236,7 +236,12 @@ const form = reactive<any>({
 
 const rules = {
   calcCode: [{ required: true, message: '测算编号不能为空', trigger: 'blur' }],
-  projectId: [{ required: true, message: '请选择项目', trigger: 'change' }]
+  projectId: [{ required: true, message: '请选择项目', trigger: 'change' }],
+  calcType: [{ required: true, message: '请选择测算类型', trigger: 'change' }],
+  calcYear: [{ required: true, message: '请选择测算年度', trigger: 'change' }],
+  investAmount: [{ required: true, message: '投资金额不能为空', trigger: 'blur' }],
+  expectedIncome: [{ required: true, message: '预期收入不能为空', trigger: 'blur' }],
+  expectedProfit: [{ required: true, message: '预期利润不能为空', trigger: 'blur' }]
 }
 
 function reset() {

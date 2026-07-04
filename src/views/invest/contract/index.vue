@@ -56,8 +56,8 @@
     </el-card>
 
     <!-- 添加或修改对话框 -->
-    <el-dialog :title="title" :model-value="open" width="800px" append-to-body>
-      <el-form ref="form" :model="form" :rules="rules" label-width="120px">
+    <el-dialog :title="title" v-model="open" width="800px" append-to-body>
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="120px">
         <el-row>
           <el-col :span="12">
             <el-form-item label="关联项目">
@@ -65,20 +65,20 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="合同编号">
+            <el-form-item label="合同编号" prop="contractNo">
               <el-input v-model="form.contractNo" placeholder="请输入合同编号" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row>
           <el-col :span="12">
-            <el-form-item label="合同名称" required>
+            <el-form-item label="合同名称" prop="contractName">
               <el-input v-model="form.contractName" placeholder="请输入合同名称" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="合同类型">
-              <el-select v-model="form.contractType" placeholder="请选择合同类型">
+            <el-form-item label="合同类型" prop="contractType">
+              <el-select v-model="form.contractType" placeholder="请选择合同类型" style="width: 100%">
                 <el-option label="投资协议" value="1" />
                 <el-option label="股东协议" value="2" />
                 <el-option label="其他" value="3" />
@@ -88,8 +88,8 @@
         </el-row>
         <el-row>
           <el-col :span="12">
-            <el-form-item label="投资金额(万元)">
-              <el-input-number v-model="form.investAmount" :precision="2" :min="0" />
+            <el-form-item label="投资金额(万元)" prop="investAmount">
+              <el-input-number v-model="form.investAmount" :precision="2" :min="0.01" style="width: 100%" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -112,7 +112,7 @@
         </el-row>
         <el-row>
           <el-col :span="12">
-            <el-form-item label="签订日期">
+            <el-form-item label="签订日期" prop="signDate">
               <el-date-picker
                 v-model="form.signDate"
                 type="date"
@@ -160,7 +160,7 @@
     </el-dialog>
 
     <!-- 详情对话框 -->
-    <el-dialog title="合同详情" :model-value="viewOpen" width="800px" append-to-body>
+    <el-dialog title="合同详情" v-model="viewOpen" width="800px" append-to-body>
       <descriptions :column="2" border v-if="viewForm">
         <descriptions-item label="项目名称">{{ viewForm.projectName }}</descriptions-item>
         <descriptions-item label="合同编号">{{ viewForm.contractNo }}</descriptions-item>
@@ -186,9 +186,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, getCurrentInstance } from 'vue'
 import { listContract, getContract, addContract, updateContract, delContract } from '@/api/invest/contract'
 import { ElMessage, ElMessageBox } from 'element-plus'
+
+const { proxy } = getCurrentInstance() as any
 
 const loading = ref(true)
 const open = ref(false)
@@ -205,7 +207,11 @@ const queryParams = reactive({
 })
 
 const rules = {
-  contractName: [{ required: true, message: '合同名称不能为空', trigger: 'blur' }]
+  contractNo: [{ required: true, message: '合同编号不能为空', trigger: 'blur' }],
+  contractName: [{ required: true, message: '合同名称不能为空', trigger: 'blur' }],
+  contractType: [{ required: true, message: '请选择合同类型', trigger: 'change' }],
+  investAmount: [{ required: true, message: '投资金额不能为空', trigger: 'blur' }],
+  signDate: [{ required: true, message: '请选择签订日期', trigger: 'change' }]
 }
 
 const form = reactive({
@@ -304,22 +310,25 @@ const resetForm = () => {
 }
 
 const submitForm = () => {
-  submitLoading.value = true
-  if (form.contractId) {
-    updateContract(form).then(() => {
-      ElMessage.success('修改成功')
-      open.value = false
-      getList()
-      submitLoading.value = false
-    })
-  } else {
-    addContract(form).then(() => {
-      ElMessage.success('新增成功')
-      open.value = false
-      getList()
-      submitLoading.value = false
-    })
-  }
+  proxy.$refs.formRef.validate((valid: boolean) => {
+    if (!valid) return
+    submitLoading.value = true
+    if (form.contractId) {
+      updateContract(form).then(() => {
+        ElMessage.success('修改成功')
+        open.value = false
+        getList()
+        submitLoading.value = false
+      })
+    } else {
+      addContract(form).then(() => {
+        ElMessage.success('新增成功')
+        open.value = false
+        getList()
+        submitLoading.value = false
+      })
+    }
+  })
 }
 
 const getStatusType = (status: string) => {

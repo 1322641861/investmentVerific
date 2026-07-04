@@ -60,12 +60,12 @@
     </el-card>
 
     <!-- 添加或修改对话框 -->
-    <el-dialog :title="title" :model-value="open" width="800px" append-to-body>
+    <el-dialog :title="title" v-model="open" width="800px" append-to-body>
       <el-form ref="formRef" :model="form" :rules="rules" label-width="120px">
-        <el-form-item label="关联项目">
+        <el-form-item label="关联项目" prop="projectName">
           <el-input v-model="form.projectName" placeholder="请输入项目名称" />
         </el-form-item>
-        <el-form-item label="报告标题" required>
+        <el-form-item label="报告标题" prop="reportTitle">
           <el-input v-model="form.reportTitle" placeholder="请输入报告标题" />
         </el-form-item>
         <el-row>
@@ -87,8 +87,8 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="总体结论">
-              <el-select v-model="form.overallConclusion" placeholder="请选择总体结论">
+            <el-form-item label="总体结论" prop="overallConclusion">
+              <el-select v-model="form.overallConclusion" placeholder="请选择总体结论" style="width: 100%">
                 <el-option label="推荐投资" value="1" />
                 <el-option label="谨慎投资" value="2" />
                 <el-option label="不推荐投资" value="3" />
@@ -96,7 +96,7 @@
             </el-form-item>
           </el-col>
         </el-row>
-        <el-form-item label="尽调负责人">
+        <el-form-item label="尽调负责人" prop="leaderName">
           <el-input v-model="form.leaderName" placeholder="请输入尽调负责人" />
         </el-form-item>
         <el-form-item label="开始时间">
@@ -121,7 +121,7 @@
     </el-dialog>
 
     <!-- 详情对话框 -->
-    <el-dialog title="尽职调查报告" :model-value="viewOpen" width="800px" append-to-body>
+    <el-dialog title="尽职调查报告" v-model="viewOpen" width="800px" append-to-body>
       <descriptions :column="1" border v-if="viewForm">
         <descriptions-item label="项目名称">{{ viewForm.projectName }}</descriptions-item>
         <descriptions-item label="报告标题">{{ viewForm.reportTitle }}</descriptions-item>
@@ -165,7 +165,10 @@ const queryParams = reactive({
 })
 
 const rules = {
-  reportTitle: [{ required: true, message: '报告标题不能为空', trigger: 'blur' }]
+  projectName: [{ required: true, message: '项目名称不能为空', trigger: 'blur' }],
+  reportTitle: [{ required: true, message: '报告标题不能为空', trigger: 'blur' }],
+  overallConclusion: [{ required: true, message: '请选择总体结论', trigger: 'change' }],
+  leaderName: [{ required: true, message: '尽调负责人不能为空', trigger: 'blur' }]
 }
 
 const form = reactive({
@@ -258,22 +261,25 @@ const resetForm = () => {
 }
 
 const submitForm = () => {
-  submitLoading.value = true
-  if (form.dueDiligenceId) {
-    updateDueDiligence(form).then(() => {
-      ElMessage.success('修改成功')
-      open.value = false
-      getList()
-      submitLoading.value = false
-    })
-  } else {
-    addDueDiligence(form).then(() => {
-      ElMessage.success('新增成功')
-      open.value = false
-      getList()
-      submitLoading.value = false
-    })
-  }
+  formRef.value?.validate((valid: boolean) => {
+    if (!valid) return
+    submitLoading.value = true
+    if (form.dueDiligenceId) {
+      updateDueDiligence(form).then(() => {
+        ElMessage.success('修改成功')
+        open.value = false
+        getList()
+        submitLoading.value = false
+      })
+    } else {
+      addDueDiligence(form).then(() => {
+        ElMessage.success('新增成功')
+        open.value = false
+        getList()
+        submitLoading.value = false
+      })
+    }
+  })
 }
 
 const getStatusType = (status: string) => {

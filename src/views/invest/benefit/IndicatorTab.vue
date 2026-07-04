@@ -141,7 +141,11 @@ const form = reactive<any>({})
 
 const rules = {
   indicatorCode: [{ required: true, message: '指标编号不能为空', trigger: 'blur' }],
-  indicatorName: [{ required: true, message: '指标名称不能为空', trigger: 'blur' }]
+  indicatorName: [{ required: true, message: '指标名称不能为空', trigger: 'blur' }],
+  indicatorType: [{ required: true, message: '请选择指标类型', trigger: 'change' }],
+  unit: [{ required: true, message: '单位不能为空', trigger: 'blur' }],
+  weight: [{ required: true, message: '权重不能为空', trigger: 'blur' }],
+  status: [{ required: true, message: '请选择状态', trigger: 'change' }]
 }
 
 function reset() {

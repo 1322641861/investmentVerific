@@ -60,14 +60,14 @@
     </el-card>
 
     <!-- 添加或修改对话框 -->
-    <el-dialog :title="title" :model-value="open" width="800px" append-to-body>
+    <el-dialog :title="title" v-model="open" width="800px" append-to-body>
       <el-form ref="formRef" :model="form" :rules="rules" label-width="120px">
-        <el-form-item label="关联项目">
+        <el-form-item label="关联项目" prop="projectName">
           <el-input v-model="form.projectName" placeholder="请输入项目名称" />
         </el-form-item>
         <el-row>
           <el-col :span="12">
-            <el-form-item label="跟踪周期">
+            <el-form-item label="跟踪周期" prop="trackingPeriod">
               <el-select v-model="form.trackingPeriod" placeholder="请选择跟踪周期">
                 <el-option label="Q1第一季度" value="Q1" />
                 <el-option label="Q2第二季度" value="Q2" />
@@ -78,7 +78,7 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="跟踪年份">
+            <el-form-item label="跟踪年份" prop="trackingYear">
               <el-date-picker
                 v-model="form.trackingYear"
                 type="year"
@@ -124,10 +124,10 @@
         <el-form-item label="跟踪报告">
           <el-input v-model="form.reportContent" type="textarea" rows="4" placeholder="请输入跟踪报告内容" />
         </el-form-item>
-        <el-form-item label="跟踪人">
+        <el-form-item label="跟踪人" prop="trackerName">
           <el-input v-model="form.trackerName" placeholder="请输入跟踪人姓名" />
         </el-form-item>
-        <el-form-item label="跟踪日期">
+        <el-form-item label="跟踪日期" prop="trackingDate">
           <el-date-picker
             v-model="form.trackingDate"
             type="date"
@@ -146,7 +146,7 @@
     </el-dialog>
 
     <!-- 详情对话框 -->
-    <el-dialog title="投后跟踪详情" :model-value="viewOpen" width="800px" append-to-body>
+    <el-dialog title="投后跟踪详情" v-model="viewOpen" width="800px" append-to-body>
       <descriptions :column="2" border v-if="viewForm">
         <descriptions-item label="项目名称">{{ viewForm.projectName }}</descriptions-item>
         <descriptions-item label="跟踪周期">{{ viewForm.trackingPeriod }} {{ viewForm.trackingYear }}</descriptions-item>
@@ -193,7 +193,11 @@ const queryParams = reactive({
 })
 
 const rules = {
-  projectName: [{ required: true, message: '项目名称不能为空', trigger: 'blur' }]
+  projectName: [{ required: true, message: '项目名称不能为空', trigger: 'blur' }],
+  trackingPeriod: [{ required: true, message: '请选择跟踪周期', trigger: 'change' }],
+  trackingYear: [{ required: true, message: '请选择跟踪年份', trigger: 'change' }],
+  trackerName: [{ required: true, message: '跟踪人不能为空', trigger: 'blur' }],
+  trackingDate: [{ required: true, message: '请选择跟踪日期', trigger: 'change' }]
 }
 
 const form = ref<any>({
@@ -218,6 +222,7 @@ const form = ref<any>({
 })
 
 const viewForm = ref<any>(null)
+const formRef = ref<any>(null)
 
 const getList = () => {
   loading.value = true
@@ -295,22 +300,25 @@ const resetForm = () => {
 }
 
 const submitForm = () => {
-  submitLoading.value = true
-  if (form.value.trackingId) {
-    updatePostInvest(form.value).then(() => {
-      ElMessage.success('修改成功')
-      open.value = false
-      getList()
-      submitLoading.value = false
-    })
-  } else {
-    addPostInvest(form.value).then(() => {
-      ElMessage.success('新增成功')
-      open.value = false
-      getList()
-      submitLoading.value = false
-    })
-  }
+  formRef.value?.validate((valid: boolean) => {
+    if (!valid) return
+    submitLoading.value = true
+    if (form.value.trackingId) {
+      updatePostInvest(form.value).then(() => {
+        ElMessage.success('修改成功')
+        open.value = false
+        getList()
+        submitLoading.value = false
+      })
+    } else {
+      addPostInvest(form.value).then(() => {
+        ElMessage.success('新增成功')
+        open.value = false
+        getList()
+        submitLoading.value = false
+      })
+    }
+  })
 }
 
 const getStatusType = (status: string) => {

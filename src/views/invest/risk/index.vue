@@ -59,12 +59,12 @@
     </el-card>
 
     <!-- 添加或修改对话框 -->
-    <el-dialog :title="title" :model-value="open" width="800px" append-to-body>
-      <el-form ref="form" :model="form" :rules="rules" label-width="120px">
-        <el-form-item label="关联项目">
+    <el-dialog :title="title" v-model="open" width="800px" append-to-body>
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="120px">
+        <el-form-item label="关联项目" prop="projectName">
           <el-input v-model="form.projectName" placeholder="请输入项目名称" />
         </el-form-item>
-        <el-form-item label="评估标题">
+        <el-form-item label="评估标题" prop="assessmentTitle">
           <el-input v-model="form.assessmentTitle" placeholder="请输入评估标题" />
         </el-form-item>
         <el-row :gutter="20">
@@ -98,7 +98,7 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="评估人">
+            <el-form-item label="评估人" prop="assessorName">
               <el-input v-model="form.assessorName" placeholder="请输入评估人姓名" />
             </el-form-item>
           </el-col>
@@ -106,7 +106,7 @@
         <el-form-item label="评估结论">
           <el-input v-model="form.conclusion" type="textarea" rows="4" placeholder="请输入评估结论" />
         </el-form-item>
-        <el-form-item label="评估时间">
+        <el-form-item label="评估时间" prop="assessmentTime">
           <el-date-picker
             v-model="form.assessmentTime"
             type="date"
@@ -125,7 +125,7 @@
     </el-dialog>
 
     <!-- 详情对话框 -->
-    <el-dialog title="风险评估报告" :model-value="viewOpen" width="800px" append-to-body>
+    <el-dialog title="风险评估报告" v-model="viewOpen" width="800px" append-to-body>
       <descriptions :column="2" border v-if="viewForm">
         <descriptions-item label="项目名称">{{ viewForm.projectName }}</descriptions-item>
         <descriptions-item label="评估标题">{{ viewForm.assessmentTitle }}</descriptions-item>
@@ -151,9 +151,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, getCurrentInstance } from 'vue'
 import { listRisk, getRisk, addRisk, updateRisk, delRisk } from '@/api/invest/risk'
 import { ElMessage, ElMessageBox } from 'element-plus'
+
+const { proxy } = getCurrentInstance() as any
 
 const loading = ref(true)
 const open = ref(false)
@@ -171,7 +173,10 @@ const queryParams = reactive({
 })
 
 const rules = {
-  assessmentTitle: [{ required: true, message: '评估标题不能为空', trigger: 'blur' }]
+  projectName: [{ required: true, message: '项目名称不能为空', trigger: 'blur' }],
+  assessmentTitle: [{ required: true, message: '评估标题不能为空', trigger: 'blur' }],
+  assessorName: [{ required: true, message: '评估人不能为空', trigger: 'blur' }],
+  assessmentTime: [{ required: true, message: '请选择评估时间', trigger: 'change' }]
 }
 
 const form = reactive({
@@ -271,22 +276,25 @@ const resetForm = () => {
 }
 
 const submitForm = () => {
-  submitLoading.value = true
-  if (form.riskId) {
-    updateRisk(form).then(() => {
-      ElMessage.success('修改成功')
-      open.value = false
-      getList()
-      submitLoading.value = false
-    })
-  } else {
-    addRisk(form).then(() => {
-      ElMessage.success('新增成功')
-      open.value = false
-      getList()
-      submitLoading.value = false
-    })
-  }
+  proxy.$refs.formRef.validate((valid: boolean) => {
+    if (!valid) return
+    submitLoading.value = true
+    if (form.riskId) {
+      updateRisk(form).then(() => {
+        ElMessage.success('修改成功')
+        open.value = false
+        getList()
+        submitLoading.value = false
+      })
+    } else {
+      addRisk(form).then(() => {
+        ElMessage.success('新增成功')
+        open.value = false
+        getList()
+        submitLoading.value = false
+      })
+    }
+  })
 }
 
 const getStatusType = (status: string) => {

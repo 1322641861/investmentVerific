@@ -183,7 +183,11 @@ const form = reactive<any>({})
 
 const rules = {
   evaluationCode: [{ required: true, message: '评估编号不能为空', trigger: 'blur' }],
-  projectId: [{ required: true, message: '请选择项目', trigger: 'change' }]
+  projectId: [{ required: true, message: '请选择项目', trigger: 'change' }],
+  evaluationYear: [{ required: true, message: '请选择评估年度', trigger: 'change' }],
+  evaluationStatus: [{ required: true, message: '请选择状态', trigger: 'change' }],
+  actualIncome: [{ required: true, message: '实际收入不能为空', trigger: 'blur' }],
+  actualProfit: [{ required: true, message: '实际利润不能为空', trigger: 'blur' }]
 }
 
 function reset() {
